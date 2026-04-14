@@ -1,0 +1,13 @@
+Function BuildArrayJson(v As Variant) As String
+    Dim s As String
+    Dim i As Integer
+
+    s = "["
+    For i = LBound(v) To UBound(v)
+        If i > LBound(v) Then s = s & ","
+        s = s & JsonQuote(CStr(v(i)))
+    Next
+    s = s & "]"
+
+    BuildArrayJson = s
+End Function

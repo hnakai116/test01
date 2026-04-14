@@ -1,0 +1,27 @@
+Function putStaticFiles
+	Description: Comments for Function
+%END REM
+Private Function putStaticFiles(pdoc As NotesDocument) As Boolean
+	
+	Dim path As String
+	Dim commonpath As String
+	Dim rtitem As NotesRichTextItem
+	If(pdoc.hasitem("AttachFiles"))Then
+		Set rtitem = pdoc.getfirstitem("AttachFiles")
+		path = pdoc.getitemvalue("ExportDir")(0)
+		commonpath = path + "\common\"
+		Call EnsureFolderExists(commonpath)
+		
+		ForAll o In rtitem.embeddedobjects
+			If o.type=EMBED_ATTACHMENT Then
+				If(o.Name = "app.js" Or o.Name = "style.css")Then
+					Call o.extractfile(commonpath + o.source)
+				ElseIf(o.Name = "start_server.bat")Then
+					Call o.extractfile(path + "\" + o.source)
+				End If
+			End If
+		End ForAll
+		
+	End If
+	
+End Function

@@ -1,0 +1,88 @@
+Function ReadAttachmentText(ss As NotesSession, doc As NotesDocument, targetName As String) As String
+    On Error GoTo EH
+
+    Dim item As NotesItem
+    Dim stream As NotesStream
+    Dim tmpPath As String
+    Dim tmpFileName As String
+    Dim found As Boolean
+    Dim rtitem As  NotesRichTextItem
+
+    ReadAttachmentText = ""
+    found = False
+
+    If ss Is Nothing Then
+        msg = "ReadAttachmentText: NotesSession が Nothing です。"
+        Call WriteLog(msg, "")
+        Exit Function
+    End If
+
+    If doc Is Nothing Then
+        msg = "ReadAttachmentText: NotesDocument が Nothing です。"
+        Call WriteLog(msg, "")
+        Exit Function
+    End If
+
+    If Trim$(targetName) = "" Then
+        msg = "ReadAttachmentText: targetName が空です。"
+        Call WriteLog(msg, "")
+        Exit Function
+    End If
+
+	ForAll vItem In doc.Items
+	    If IsObject(vItem) Then
+		    Set item = vItem
+
+		    If item.Type = RICHTEXT Then
+			    Set rtitem = item
+			    If Not IsEmpty(rtitem.EmbeddedObjects) Then
+					ForAll o In rtitem.embeddedobjects
+					    If o.type=EMBED_ATTACHMENT Then
+						    If(o.Name = targetName + ".json")Then
+							    tmpPath = "C:\temp\" + o.Name
+							    Call o.extractfile(tmpPath)
+						    End If
+					    End If
+				    End ForAll
+			    End If
+		    End If
+	    End If
+    End ForAll
+
+    Set stream = ss.CreateStream
+    If Not stream.Open(tmpPath, "UTF-8") Then
+        msg = "ReadAttachmentText: Stream Open に失敗しました。 path=" & tmpPath
+        Call WriteLog(msg, "")
+        Exit Function
+    End If
+
+    ReadAttachmentText = stream.ReadText()
+    Call stream.Close
+
+    If Dir$(tmpPath) <> "" Then
+        Kill tmpPath
+    End If
+
+
+    Exit Function
+
+EH:
+    On Error Resume Next
+
+    ReadAttachmentText = ""
+    msg = "ReadAttachmentTextでエラーが発生しました。行： " & CStr(Erl()) & _
+          " エラー番号： " & Err() & " " & Error()
+    Call WriteLog(msg, "")
+
+    If Not stream Is Nothing Then
+        Call stream.Close
+    End If
+
+    If tmpPath <> "" Then
+        If Dir$(tmpPath) <> "" Then
+            Kill tmpPath
+        End If
+    End If
+
+    Exit Function
+End Function

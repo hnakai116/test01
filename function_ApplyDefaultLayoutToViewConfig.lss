@@ -1,0 +1,28 @@
+Function ApplyDefaultLayoutToViewConfig(srcJson As String, cfg As AppConfig) As String
+    Dim s As String
+    s = Trim$(srcJson)
+
+    ' 簡易補完:
+    ' JSONに richtextMode / tableWidth / labelWidth / valueWidth が無い場合に末尾へ追加
+    ' 厳密JSONマージではなく、運用前提の簡易実装
+    If InStr(1, s, """richtextMode""", 5) = 0 Then
+        s = InjectJsonProperty(s, """richtextMode""", JsonQuote(cfg.DefaultRichTextMode))
+    End If
+    If InStr(1, s, """tableWidth""", 5) = 0 Then
+        s = InjectJsonProperty(s, """tableWidth""", JsonQuote(cfg.DispItemsTableWidth))
+    End If
+    If InStr(1, s, """labelWidth""", 5) = 0 Then
+        s = InjectJsonProperty(s, """labelWidth""", JsonQuote(cfg.DispItemsLabelWidth))
+    End If
+    If InStr(1, s, """valueWidth""", 5) = 0 Then
+        s = InjectJsonProperty(s, """valueWidth""", JsonQuote(cfg.DispItemsValueWidth))
+    End If
+    If InStr(1, s, """showEmpty""", 5) = 0 Then
+        s = InjectJsonProperty(s, """showEmpty""", "true")
+    End If
+    If InStr(1, s, """mode""", 5) = 0 Then
+        s = InjectJsonProperty(s, """mode""", JsonQuote("defined_only"))
+    End If
+
+    ApplyDefaultLayoutToViewConfig = s
+End Function

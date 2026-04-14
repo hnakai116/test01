@@ -1,0 +1,69 @@
+Function LoadAppConfig(ss As NotesSession, profileDoc As NotesDocument) As AppConfig
+
+    On Error GoTo EH
+
+    Dim cfg As AppConfig
+    Dim item As NotesItem
+    Dim rt As NotesRichTextItem
+    Dim eo As NotesEmbeddedObject
+    Dim jsonText As String
+    Dim msg As String
+
+    Set cfg = New AppConfig
+
+    cfg.FileStoredFolder    = Trim$(GetDocText(profileDoc, "FileStoredFolder"))
+
+    cfg.ListTitle           = Trim$(GetDocText(profileDoc, "ListTitle"))
+    cfg.ListTableWidth      = Trim$(GetDocText(profileDoc, "ListTableWidth"))
+    cfg.ListColumnsJson     = ReadAttachmentText(ss, profileDoc, "ListColumns")
+
+    cfg.DefaultRichTextMode = Trim$(GetDocText(profileDoc, "DefaultRichTextMode"))
+    cfg.DispItemsTableWidth = Trim$(GetDocText(profileDoc, "DispItemsTableWidth"))
+    cfg.DispItemsLabelWidth = Trim$(GetDocText(profileDoc, "DispItemsLabelWidth"))
+    cfg.DispItemsValueWidth = Trim$(GetDocText(profileDoc, "DispItemsValueWidth"))
+
+    cfg.Label_Body          = Trim$(GetDocText(profileDoc, "Label_Body"))
+    cfg.FN_Body             = Trim$(GetDocText(profileDoc, "FN_Body"))
+
+    If IsNumeric(GetDocText(profileDoc, "cnt_limit")) Then
+        cfg.cnt_limit = CLng(Val(GetDocText(profileDoc, "cnt_limit")))
+    End If
+
+    cfg.TgtServer           = Trim$(GetDocText(profileDoc, "TgtServer"))
+    cfg.TgtDBPath           = Trim$(GetDocText(profileDoc, "TgtDBPath"))
+    cfg.TgtView             = Trim$(GetDocText(profileDoc, "TgtView"))
+
+    ForAll vItem In profileDoc.Items
+        Set item = vItem
+
+        If item.Type = RICHTEXT Then
+            Set rt = item
+
+            ForAll vObj In rt.EmbeddedObjects
+                If IsObject(vObj) Then
+                    Set eo = vObj
+
+                    If eo.Type = EMBED_ATTACHMENT Then
+                        If LCase$(Right$(eo.Name, 5)) = ".json" Then
+                            jsonText = ReadAttachmentText(ss, profileDoc, eo.Name)
+                            If jsonText <> "" Then
+                                Call cfg.AddFormFieldsDefJson(eo.Name, jsonText)
+                            End If
+                        End If
+                    End If
+                End If
+            End ForAll
+        End If
+    End ForAll
+
+    Set LoadAppConfig = cfg
+    Exit Function
+
+EH:
+    msg = "LoadAppConfigでエラーが発生しました。行： " & CStr(Erl) & _
+          " エラー番号： " & CStr(Err) & " " & Error$
+    Call WriteLog(msg, "")
+
+    Set cfg = New AppConfig
+    Set LoadAppConfig = cfg
+End Function

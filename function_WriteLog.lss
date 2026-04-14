@@ -1,0 +1,154 @@
+Function WriteLog
+	Description: Comments for Function
+%END REM
+Private Function WriteLog(msg As String, EType As String) As Boolean
+	
+	Dim i As Integer
+	
+	If(logdoc Is Nothing)Then
+		Dim ss As New NotesSession
+		Dim db As NotesDatabase
+		Set db = ss.Currentdatabase
+		Set logdoc = db.Createdocument()
+		Call logdoc.Replaceitemvalue("Form", "ExecLog")
+		Call logdoc.Replaceitemvalue("ExecType", "1")
+	End If
+	
+	If(EType = "Status")Then
+		Call logdoc.Replaceitemvalue("ExecStatus", msg)
+		Call logdoc.Save(True, False, False)
+		Exit Function
+	End If
+	
+	Dim item1 As NotesItem
+	Dim item2 As NotesItem
+	Dim item3 As NotesItem
+	Dim item4 As NotesItem
+	Dim item5 As NotesItem
+	Dim size1 As Long
+	Dim size2 As Long
+	Dim size3 As Long
+	Dim size4 As Long
+	Dim size5 As Long
+	Dim bCanUse1 As Boolean
+	Dim bCanUse2 As Boolean
+	Dim bCanUse3 As Boolean
+	Dim bCanUse4 As Boolean
+	Dim bCanUse5 As Boolean
+
+	If(canAddLogs = False)Then GoTo END_PROC
+
+	If(logdoc.Hasitem("Msg"))Then
+		Set item1 = logdoc.Getfirstitem("Msg")
+		size1 = item1.Valuelength
+		If(size1 > LIMIT_SIZE_LOGFIELD)Then
+			bCanUse1 = False
+		Else
+			bCanUse1 = True
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg2"))Then
+		Set item2 = logdoc.Getfirstitem("Msg2")
+		size2 = item2.Valuelength
+		If(size2 > LIMIT_SIZE_LOGFIELD)Then
+			bCanUse2 = False
+		Else
+			bCanUse2 = True
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg3"))Then
+		Set item3 = logdoc.Getfirstitem("Msg3")
+		size3 = item3.Valuelength
+		If(size3 > LIMIT_SIZE_LOGFIELD)Then
+			bCanUse3 = False
+		Else
+			bCanUse3 = True
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg4"))Then
+		Set item4 = logdoc.Getfirstitem("Msg4")
+		size4 = item4.Valuelength
+		If(size4 > LIMIT_SIZE_LOGFIELD)Then
+			bCanUse4 = False
+		Else
+			bCanUse4 = True
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg5"))Then
+		Set item5 = logdoc.Getfirstitem("Msg5")
+		size5 = item5.Valuelength
+		If(size5 > LIMIT_SIZE_LOGFIELD)Then
+			bCanUse5 = False
+		Else
+			bCanUse5 = True
+		End If
+	End If
+	
+	If(logdoc.Hasitem("Msg") = False)Then
+		Call logdoc.Replaceitemvalue("Msg", msg)
+		GoTo END_PROC
+	Else
+		If(bCanUse1)Then
+			Call item1.Appendtotextlist(msg)
+			GoTo END_PROC
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg2") = False)Then
+		Call logdoc.Replaceitemvalue("Msg2", msg)
+		GoTo END_PROC
+	Else
+		If(bCanUse2)Then
+			Call item2.Appendtotextlist(msg)
+			GoTo END_PROC
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg3") = False)Then
+		Call logdoc.Replaceitemvalue("Msg3", msg)
+		GoTo END_PROC
+	Else
+		If(bCanUse3)Then
+			Call item3.Appendtotextlist(msg)
+			GoTo END_PROC
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg4") = False)Then
+		Call logdoc.Replaceitemvalue("Msg4", msg)
+		GoTo END_PROC
+	Else
+		If(bCanUse4)Then
+			Call item4.Appendtotextlist(msg)
+			GoTo END_PROC
+		End If
+	End If
+
+	If(logdoc.Hasitem("Msg5") = False)Then
+		Call logdoc.Replaceitemvalue("Msg5", msg)
+		GoTo END_PROC
+	Else
+		If(bCanUse5)Then
+			Call item5.Appendtotextlist(msg)
+			GoTo END_PROC
+		Else
+			Call item5.Appendtotextlist("-----これ以上書き込みできません。-----")
+			canAddLogs = False
+		End If
+	End If	
+
+END_PROC:	
+	If(EType = "S")Then
+		Call logdoc.Replaceitemvalue("StartDateTime", Format$(Now(), "yyyy/mm/dd hh:nn:ss"))
+	ElseIf(EType = "E")Then
+		Call logdoc.Replaceitemvalue("EndDateTime", Format$(Now(), "yyyy/mm/dd hh:nn:ss"))
+	End If
+	
+	Call logdoc.Save(True, False, False)
+	msg=""
+	
+End Function

@@ -1,0 +1,21 @@
+Function BuildDocumentJson(doc As NotesDocument) As String
+	Dim s As String
+	Dim item As NotesItem
+	Dim firstItem As Boolean
+
+	s = "{""unid"":" & JsonQuote(doc.UniversalID) & ",""items"":{"
+	firstItem = True
+
+	ForAll vItem In doc.Items
+		Set item = vItem
+
+		If Not firstItem Then
+			s = s & ","
+		End If
+		s = s & JsonQuote(item.Name) & ":" & BuildItemJson(item)
+		firstItem = False
+	End ForAll
+
+	s = s & "}}"
+	BuildDocumentJson = s
+End Function

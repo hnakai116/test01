@@ -1,0 +1,6 @@
+Function getAllImageTag
+	Description: Comments for Function
+%END REM
+Private Function getAllImageTag(pos_start() As Long, pos_end() As Long, strImg() As String) As Boolean
+	
+End Function

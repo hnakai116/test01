@@ -1,0 +1,234 @@
+Function exportDetailedDoc
+	Description: Comments for Function
+%END REM
+Private Function exportDetailedDoc(doc As NotesDocument, KeyName As String, AttPath() As String, hasFile As Boolean) As Boolean
+	
+	On Error GoTo EH
+	
+	exportDetailedDoc = False
+	
+	Dim i As Integer
+	Dim item As NotesItem
+	Dim upper As Integer
+	Dim msg As String
+	Dim LineExport As String
+	Dim FieldName As String
+	Dim status As String
+	Dim export_count As Long
+	'Dim line_Subject As String
+	'Dim line_CreatedBy As String
+	'Dim line_CreatedDate As String
+	Dim line_Body As String
+	Dim line_Others As String
+	Dim len1 As Long
+	Dim len2 As Long
+	
+	If(KeyName = "")Then
+		msg = "引数が不正です。"
+		exportDetailedDoc = False
+		Call WriteLog(msg, "")
+		Exit Function
+	End If
+	
+	ExportFilePath1 = LocalFolder + dir_separator + "note" + dir_separator + KeyName + ".html"
+
+	'ファイルの生成	
+	Dim fileNum As Integer
+	fileNum% = FreeFile()
+	Open ExportFilePath1 For Output Access Write As fileNum% Charset="UTF-8"
+	
+	Dim ret As Integer
+	Dim ret_mime As String
+	export_count = 0
+	
+	On Error GoTo EH2
+	'データの取得
+	
+	Print FN1
+	Print FN2
+	Print FN3
+	Print FN4
+	Print FN5
+	
+	ForAll docitem In doc.Items
+		Set item = docitem
+		If(item.name = FN1)Then
+			val1 = doc.getitemvalue(FN1)(0)
+		ElseIf(item.name = FN2)Then
+			val2 = doc.getitemvalue(FN2)(0)
+		ElseIf(item.name = FN3)Then
+			val3 = doc.getitemvalue(FN3)(0)
+		ElseIf(item.name = FN4)Then
+			val4 = doc.getitemvalue(FN4)(0)
+		ElseIf(item.name = FN5)Then
+			val5 = doc.getitemvalue(FN5)(0)
+		ElseIf(item.name = FN_Body)Then
+			If(item.Type=1280)Then
+				line_Body = doc.getitemvalue(FN_Body)(0)
+			Else
+				If(item.Name <> "Body")Then
+					Call item.Copyitemtodocument(doc, "Body")
+				End If
+				
+%REM	
+				If(convertRTFtoHTML(doc, ret_mime))Then
+					'len1 = Len(ret_mime)
+					'MsgBox "len1　=" + CStr(len1)
+					'ret_mime = ReplaceSubstring(ret_mime, Chr$(9), " ")
+					'ret_mime = ReplaceSubstring(ret_mime, (Chr$(13) + Chr$(10) + Chr$(13) + Chr$(10)), (Chr$(13) + Chr$(10)))
+					'len2 = Len(ret_mime)
+					'MsgBox "len2　=" + CStr(len2)
+					line_Body = ret_mime
+				Else
+					msg = "リッチテキストの書き出しに失敗しました。"
+					Call WriteLog(msg, "")
+					GoTo EH
+				End If
+%END REM				
+				
+			End If
+		Else
+			If(Left(item.name,1) <> "$")Then
+				If(item.type <> 1)Then
+					If(line_Others = "")Then
+						If(UBound(item.values)=0)Then
+							line_Others = "<tr><td>" + item.name + "</td><td>" + CStr(item.values(0)) + "</td></tr>"
+							'line_Others = item.name + "###" + CStr(item.values(0))
+						End If
+					Else
+						If(UBound(item.values)=0)Then
+							line_Others = line_Others + Chr(13) + Chr(10) + "<tr><td>" + item.name + "(" + CStr(item.type) + ")</td><td>" + CStr(item.values(0)) + "</td></tr>"
+							'line_Others = line_Others + "<br />" + item.name + "(" + CStr(item.type) + ")###" + CStr(item.values(0))
+						End If
+					End If
+				End If 
+			End If
+			
+			'doc.getitemvalue(item.name)(0)
+		End If
+	End ForAll
+		
+	'line_CreatedDate = doc.Created
+
+	On Error GoTo EH2
+
+	'レコードの出力
+	Print #fileNum%, |<HTML><HEAD>|
+	Print #fileNum%, |<meta http-equiv="Content-Type" content="text/html; charset=utf-8">|
+	Print #fileNum%, |<TITLE>| & "Detailed Info" & |</TITLE>|
+	Print #fileNum%, |<link rel="stylesheet" href="../css/App.css">|
+	Print #fileNum%, |<Style>|
+	Print #fileNum%, |#toggleArea {|
+	Print #fileNum%, |  display: none;|
+	Print #fileNum%, |  padding: 10px;|
+	Print #fileNum%, |  margin-top: 10px;|
+	Print #fileNum%, |  border: 1px solid #aaa;|
+	Print #fileNum%, |  background-color: #f5f5f5;|
+	Print #fileNum%, |}|
+	Print #fileNum%, |.show { display: block; }|
+	Print #fileNum%, |</style>|
+	Print #fileNum%, |</HEAD><BODY>|
+	Print #fileNum%, |<table class="tabletype01">|
+	Print #fileNum%, |<tbody>|
+	
+	If((Label1 <> "") And (val1 <> ""))Then
+		Print #fileNum%, |<tr><td>| + Label1 + |</td>|
+		Print #fileNum%, |<td>| + val1 + |</td></tr>|
+	End If
+	If((Label2 <> "") And (val2 <> ""))Then
+		Print #fileNum%, |<tr><td>| + Label2 + |</td>|
+		Print #fileNum%, |<td>| + val2 + |</td></tr>|
+	End If
+	If((Label3 <> "") And (val3 <> ""))Then
+		Print #fileNum%, |<tr><td>| + Label3 + |</td>|
+		Print #fileNum%, |<td>| + val3 + |</td></tr>|
+	End If
+	If((Label4 <> "") And (val4 <> ""))Then
+		Print #fileNum%, |<tr><td>| + Label4 + |</td>|
+		
+		Print #fileNum%, |<td>| + val4 + |</td></tr>|
+	End If
+	If((Label5 <> "") And (val5 <> ""))Then
+		Print #fileNum%, |<tr><td>| + Label5 + |</td>|
+		Print #fileNum%, |<td>| + val5 + |</td></tr>|
+	End If
+
+	Dim l As Integer
+	Dim tmpStr As String
+
+	Print #fileNum%, |<tr><td>ファイル</td><td>|
+	
+	If(hasFile = True)Then
+		For i = 0 To UBound(AttPath())
+			tmpStr = AttPath(i)
+			Do
+				l = InStr(1, tmpStr, dir_separator)
+				If(l > 0)Then
+					tmpStr = Mid(tmpStr, l+1)
+				Else
+					Exit Do
+				End If
+			Loop
+			If(i > 0)Then
+				Call writeLog(tmpStr, "")
+			End If
+			Print #fileNum%, |<a href="file://| + AttPath(i) + |" target="_blank">| + tmpStr + |</a><br />|
+		Next
+	End If
+
+	Print #fileNum%, |</td></tr>|
+	Print #fileNum%, |<tr><td>本文</td><td>|
+	Print #fileNum%, line_Body
+	Print #fileNum%, |</td></tr>|
+	Print #fileNum%, |<tr><td>その他フィールド</td><td>|
+	Print #fileNum%, |<Button id="toggleBtn">表示する</Button>|
+	Print #fileNum%, |<div id="toggleArea">|
+	Print #fileNum%, |<table style="width:800px; table-layout:fixed; border-collapse:collapse;" border="1" cellspacing="5" cellpadding="5">|
+	Print #fileNum%, |<colgroup><col style="width:200px;"><col></colgroup>|
+	Print #fileNum%, line_Others + |</table>|
+
+	Print #fileNum%, |</div>|
+	Print #fileNum%, |</td></tr>|
+	Print #fileNum%, |</tbody></table>|
+
+	Print #fileNum%, |<script>|
+	Print #fileNum%, |const btn = document.getElementById("toggleBtn");|
+	Print #fileNum%, |const area = document.getElementById("toggleArea");|
+	Print #fileNum%, |btn.addEventListener("click", () => {|
+	Print #fileNum%, |  if (area.style.display === "none") {|
+	Print #fileNum%, |    area.style.display = "block";|
+	Print #fileNum%, |    btn.textContent = "非表示にする";|
+	Print #fileNum%, |  } else {|
+	Print #fileNum%, |    area.style.display = "none";|
+	Print #fileNum%, |    btn.textContent = "表示する";|
+	Print #fileNum%, |  }|
+	Print #fileNum%, |});|
+	Print #fileNum%, |</script>|
+	Print #fileNum%, |</BODY></HTML>|
+	Close fileNum%
+	
+	exportDetailedDoc = True
+	Exit Function
+	
+EH:
+	exportDetailedDoc = False
+	Close fileNum%
+	msg = "文書情報の書き出し処理(exportDetailedDoc)でエラーが発生しました。" & "行： " & CStr(Erl()) &_
+	" エラー番号： " & Err() & " " & Error() 
+	msg = msg + Chr(13) + Chr(10) + "ExportFilePath1: " + ExportFilePath1
+	Call WriteLog(msg, "")
+	Exit Function
+
+EH2:
+	exportDetailedDoc = False
+	Close fileNum%
+	msg = "文書情報の書き出し処理(exportDetailedDoc)でエラーが発生しました。" & "行： " & CStr(Erl()) &_
+	" エラー番号： " & Err() & " " & Error() 
+	msg = msg + Chr(13) + Chr(10) + "UNID: " + KeyName
+	'Chr(13) + Chr(10) +_
+	'"item.type=" + item.type + " " +"item.Name=" + item.Name  
+	Call WriteLog(msg, "")
+	'Resume Next
+	Exit Function
+	
+End Function

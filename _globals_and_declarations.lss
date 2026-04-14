@@ -1,0 +1,90 @@
+%REM
+	Description: Comments for Agent
+%END REM
+
+Option Declare
+Private Const LIMIT_SIZE_LOGFIELD=10240 
+Private Const KEYWORD_IMGTAG_START = |<img |
+Private Const KEYWORD_CID = |cid:|
+Private Const KEYWORD_IMGTAG_END = |>|
+Private Const DIR_SEP_WIN = |\|
+Private Const DIR_SEP_MAC = |/|
+'private Const STR_CRLF = Chr(13) & Chr(10)
+
+Dim STR_CRLF As String
+Dim sTgtServer As String
+Dim sTgtDBPath As String
+Dim sTgtView As String
+Dim LocalFolder As String
+Dim logdoc As NotesDocument
+Dim fditem As NotesItem
+Dim FieldSetting() As String
+Dim ExportFilePath1 As String
+Dim ExportFilePath2 As String
+Dim cnt_limit As Long
+Dim LogField As String
+Dim repid As String
+Dim OSType As String
+Dim tgtdb As NotesDatabase
+Dim LabelBody As String
+Dim FN_Body As String
+
+Dim FN1 As String
+Dim Label1 As String
+Dim DispList1 As String
+Dim ColNum1 As String
+Dim FN2 As String
+Dim Label2 As String
+Dim DispList2 As String
+Dim ColNum2 As String
+Dim FN3 As String
+Dim Label3 As String
+Dim DispList3 As String
+Dim ColNum3 As String
+Dim FN4 As String
+Dim Label4 As String
+Dim DispList4 As String
+Dim ColNum4 As String
+Dim FN5 As String
+Dim Label5 As String
+Dim DispList5 As String
+Dim ColNum5 As String
+
+Dim Val1 As String
+Dim Val2 As String
+Dim Val3 As String
+Dim Val4 As String
+Dim Val5 As String
+Dim canAddLogs As Boolean
+Dim dir_separator As String
+Dim msg As String
+
+
+Const PROFILE_FORM_NAME = "DBProfile"
+
+%REM
+Type AppConfig
+    FileStoredFolder As String
+
+    ListTitle As String
+    ListTableWidth As String
+    ListColumnsJson As String
+
+    DefaultRichTextMode As String
+    DispItemsTableWidth As String
+    DispItemsLabelWidth As String
+    DispItemsValueWidth As String
+    FieldsDefJson As String
+    DefaultFieldsDefJson As String
+    FormFieldsDefJson List As String
+    
+    Label_Bodｙ As String
+    FN_Body As String
+    cnt_limit As Long
+    
+    TgtServer As String
+    TgtDBPath As String
+    TgtView As String
+        
+End Type
+%END REM

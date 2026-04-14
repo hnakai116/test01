@@ -1,0 +1,98 @@
+Sub ExportOneDocument(ss As NotesSession, db As NotesDatabase, profileDoc As NotesDocument, cfg As AppConfig, doc As NotesDocument, listRows As String)
+    On Error GoTo EH
+
+    Dim unid As String
+    Dim formName As String
+    Dim patientFolder As String
+    Dim categoryFolder As String
+    Dim docFolder As String
+    Dim outRoot As String
+    Dim item As NotesItem
+    Dim ret As Boolean
+    Dim hasFile As Boolean
+    Dim file_cnt As Integer
+    Dim iCnt As Integer
+    Dim AttPath() As String
+
+    unid = doc.UniversalID
+    formName = GetDocText(doc, "Form")
+
+    outRoot = cfg.FileStoredFolder
+    docFolder = NormalizePath(outRoot) & "\note\" & unid
+
+    Call EnsureFolderExists(NormalizePath(outRoot))
+    Call EnsureFolderExists(NormalizePath(outRoot) & "\list")
+	Call EnsureFolderExists(NormalizePath(outRoot) & "\note")
+    Call EnsureFolderExists(docFolder)
+    Call EnsureFolderExists(docFolder & "\richtext")
+    Call EnsureFolderExists(docFolder & "\attachment")
+
+    ' ---- 既存の文書JSON生成ロジックをここで呼び出す想定 ----
+    ' jsonText は items を含む1文書分JSON文字列
+    Dim jsonText As String
+    jsonText = BuildDocumentJson(doc)
+
+    ' ---- richtext/attachment 出力処理は既存ロジックを流用 ----
+	ForAll docitem In doc.Items
+		Set item = docitem
+		If(item.type = RICHTEXT)Then
+			If Not(convertRTFtoHTML(doc, docFolder & "\richtext", item.Name))Then
+				msg = "リッチテキストの書き出しに失敗しました。 [" & doc.Universalid & "]"
+				Call WriteLog(msg, "")
+				GoTo EH
+			Else
+				msg = "リッチテキストの書き出しが成功しました。 [" & doc.Universalid & "]"
+				Call WriteLog(msg, "")
+			End If
+		End If
+	End ForAll
+    
+	hasFile = False
+	
+	'添付ファイルのチェックと書き出し
+	If(doc.Hasitem("$FILE") = True)Then
+		ret = exportAttchmentFile(doc, docFolder, unid, iCnt, AttPath())
+		If(ret = False)Then
+			msg = "ファイル書き出しに失敗しました。"
+			Call WriteLog(msg, "")
+			GoTo EH
+		Else
+			file_cnt = file_cnt + iCnt
+			hasFile = True
+		End If
+	Else
+		ReDim AttPath(0)
+		hasFile = False
+	End If
+    
+    Dim finalViewConfig As String
+    finalViewConfig = ResolveFinalViewConfig(ss, profileDoc, cfg, formName)
+
+    Dim pageTitle As String
+    pageTitle = BuildPageTitle(doc)
+
+    Dim indexHtml As String
+    indexHtml = BuildDetailIndexHtml(pageTitle, jsonText, finalViewConfig)
+
+    Call WriteUtf8TextFile(ss, docFolder & "\index.html", indexHtml)
+	Exit Sub
+	
+    ' 一覧行追加
+%REM
+    Dim oneRow As String
+    oneRow = BuildListRowJson(doc, patientFolder, categoryFolder, unid, cfg.ListColumnsJson)
+
+    If listRows <> "" Then listRows = listRows & "," & STR_CRLF
+    listRows = listRows & oneRow
+		
+%END REM
+
+    Exit Sub
+
+EH:
+	msg = "exportOneDocument [" & doc.UniversalID & "]でエラーが発生しました。" & "行： " & CStr(Erl()) &_
+	" エラー番号： " & Err() & " " & Error()
+	Call WriteLog(msg, "")
+	Exit Sub
+
+End Sub

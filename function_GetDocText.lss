@@ -1,0 +1,7 @@
+Function GetDocText(doc As NotesDocument, itemName As String) As String
+    If doc.HasItem(itemName) Then
+        GetDocText = CStr(doc.GetItemValue(itemName)(0))
+    Else
+        GetDocText = ""
+    End If
+End Function

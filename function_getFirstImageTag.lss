@@ -1,0 +1,54 @@
+Function getFirstImageTag
+	Description: Comments for Function
+%END REM
+Private Function getFirstImageTag(pos_chk_start As Long, strSrcText As String,_
+	pos_start As long, pos_end As Long, strImg As String, doc As NotesDocument) As Integer
+	
+	On Error GoTo EH
+
+	Dim msg As String
+	
+	msg = "pos_chk_start is " & CStr(pos_chk_start)
+	'Call WriteLog(msg, "")
+
+	pos_start = InStr(pos_chk_start, strSrcText, KEYWORD_IMGTAG_START ,1)
+	msg = "pos_Start is " & CStr(pos_Start)
+	'Call WriteLog(msg, "")
+	
+	If Not(pos_start > 0)Then
+		getFirstImageTag = 0
+		Exit Function
+	End If
+	
+	pos_end = Instr(pos_start, strSrcText, KEYWORD_IMGTAG_END, 1)
+	msg = "pos_end is " & CStr(pos_end)
+	'Call WriteLog(msg, "")
+	
+	If Not(pos_end > 0)Then
+		msg = "getFirstImageTag:終了タグが見つかりません。" 
+		getFirstImageTag = 9
+		Exit Function
+	ElseIf(pos_start > pos_end)Then
+		msg = "getFirstImageTag:開始・終了タグが整合してません。" 
+		getFirstImageTag = 9
+		Exit Function
+	End If
+
+	strImg = Mid$(strSrcText, pos_start, (pos_end - pos_start + 1))	
+	'Call WriteLog("Mid parameter--pos_chk_start: " & CStr(pos_chk_start) , "")
+	'Call WriteLog("Mid parameter--pos_start: " & CStr(pos_start) , "")
+	'Call WriteLog("Mid parameter--pos_end: " & CStr(pos_end) , "")
+	'Call WriteLog("return of Mid: " & Left$(strImg, 200) , "")
+	getFirstImageTag = 1
+	
+	Exit Function
+	
+EH:
+	If(msg = "")Then
+		msg = "getFirstImageTagでエラーが発生しました。" & "行： " & CStr(Erl()) &_
+		" エラー番号： " & Err() & " " & Error() 
+	End If
+	getFirstImageTag=9
+	Exit Function
+	
+End Function

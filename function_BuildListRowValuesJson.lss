@@ -1,0 +1,19 @@
+Function BuildListRowValuesJson(doc As NotesDocument, listColumnsJson As String) As String
+    Dim fields As Variant
+    Dim labels As Variant
+    Dim i As Integer
+    Dim s As String
+    Dim fieldName As String
+
+    fields = ParseFieldNamesFromListColumns(listColumnsJson)
+
+    s = "{"
+    For i = LBound(fields) To UBound(fields)
+        fieldName = CStr(fields(i))
+        If i > LBound(fields) Then s = s & ","
+        s = s & JsonQuote(fieldName) & ":" & BuildOneValueJson(doc, fieldName)
+    Next
+    s = s & "}"
+
+    BuildListRowValuesJson = s
+End Function

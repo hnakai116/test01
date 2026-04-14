@@ -1,0 +1,18 @@
+Function InjectJsonProperty(jsonObj As String, propName As String, propValue As String) As String
+    Dim s As String
+    s = Trim$(jsonObj)
+
+    If Right$(s, 1) <> "}" Then
+        InjectJsonProperty = jsonObj
+        Exit Function
+    End If
+
+    s = Left$(s, Len(s) - 1)
+
+    If Right$(Trim$(s), 1) <> "{" Then
+        s = s & ","
+    End If
+
+    s = s & propName & ":" & propValue & "}"
+    InjectJsonProperty = s
+End Function

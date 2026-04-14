@@ -1,0 +1,17 @@
+Sub ExportListPage(ss As NotesSession, cfg As AppConfig, listRows As String)
+    Dim outPath As String
+    Dim listHtml As String
+    Dim listDataJson As String
+
+    listDataJson = "{"
+    listDataJson = listDataJson & """title"":" & JsonQuote(cfg.ListTitle) & ","
+    listDataJson = listDataJson & """layout"":{""tableWidth"":" & JsonQuote(cfg.ListTableWidth) & "},"
+    listDataJson = listDataJson & """columns"":" & cfg.ListColumnsJson & ","
+    listDataJson = listDataJson & """rows"":[" & STR_CRLF & listRows & STR_CRLF & "]"
+    listDataJson = listDataJson & "}"
+
+    listHtml = BuildListIndexHtml(cfg.ListTitle, listDataJson)
+
+    outPath = NormalizePath(cfg.FileStoredFolder) & "\list\index.html"
+    Call WriteUtf8TextFile(ss, outPath, listHtml)
+End Sub

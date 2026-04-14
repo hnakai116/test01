@@ -1,0 +1,355 @@
+Function convertRTFtoHTML
+	Description: Comments for Function
+%END REM
+Private Function convertRTFtoHTML(doc As NotesDocument, SaveFolder As String, RTName As String) As Boolean
+	
+	'既存文書をコピーし、指定されたrtitem名以外のrtitemを削除したうえで、MIME変換を実施する。
+	On Error GoTo EH
+	
+	convertRTFtoHTML = False
+	
+	Dim s As New NotesSession
+	Dim db As NotesDatabase
+	Dim copydoc As NotesDocument
+	Dim rtitem As NotesRichTextItem
+	Dim newitem As NotesRichTextItem
+	Dim mime As NotesMIMEEntity
+	Dim child As NotesMIMEEntity
+	Dim m As String
+	Dim msg As String
+	Dim orgDocUNID As String
+	Dim i As Integer
+	Dim j As Integer
+	Dim ret_mime As String
+	Dim rtCnt As Integer
+	Dim rtFieldName() As String
+	Dim firstCnt As Boolean
+
+	Set db = s.CurrentDatabase
+	
+%REM
+	rtCnt = 0
+	firstCnt = True
+	
+	ForAll item In doc.items
+		If(item.Type = RICHTEXT And firstCnt)Then
+			rtCnt = 0
+			ReDim Preserve rtFieldName(0 To rtCnt)
+			rtFieldName(rtCnt) = item.name
+			firstCnt = False
+		ElseIf(item.Type = RICHTEXT And firstCnt = False)Then
+			rtCnt = rtCnt + 1
+			ReDim Preserve rtFieldName(0 To rtCnt)
+			rtFieldName(rtCnt) = item.name
+		End If
+	End ForAll	
+%END REM
+
+	Set copydoc = doc.Copytodatabase(db)
+
+
+	If(copydoc.hasitem(RTName))Then
+		Set rtitem = copydoc.Getfirstitem(RTName)
+		ForAll item In copydoc.items
+			If(item.Type = RICHTEXT And Item.Name <> RTName)Then
+				Call item.Remove()
+			End If
+		End ForAll
+	Else
+		msg = "RTItem [" & RTName & "]が見つかりません。"
+		Call WriteLog(msg, "")
+		ret_mime = "（エラー）"
+		If Not(copydoc Is Nothing)Then
+			Call copydoc.remove(True)
+		End If
+		convertRTFtoHTML = False
+		Exit Function
+	End If
+	Call copydoc.ConvertToMIME(2)
+	
+	orgDocUNID = doc.Universalid
+	ChDir LocalFolder + dir_separator + "img" + dir_separator
+	On Error 75 Resume Next
+	'MkDir orgDocUNID
+	On Error GoTo EH
+	
+	Dim mimeheader As String
+	Dim isMultiPartMIME As Boolean
+	Dim strContentTypeHeader As String 'ヘッダのほうはSubTypeを含んだ文字列
+	Dim strContentTypeBody As String
+	Dim strContentSubTypeBody As String
+	Dim strBoundary As String
+	Dim strEncoding As String 
+	Dim lStrStart As Long
+	Dim lStrEnd As Long
+	Dim isChildExported As Boolean
+	Dim strMIMESource As String
+	Dim strContentDisposition As String
+	Dim imagepath As String
+	Dim iCounter As Integer
+	Dim imgSource() As String
+	Dim vImgSource As Variant
+	
+	isChildExported = False
+	s.ConvertMIME = False ' Do not convert MIME to rich text|
+	iCounter = 0
+	
+	Set mime = copydoc.GetMIMEEntity
+	If Not(mime Is Nothing) Then
+		'ヘッダの生成
+		mimeheader = mime.Headers
+		lStrStart = InStr(1, mimeheader, "Content-Type", 1)
+		If(lStrStart > 0)Then
+			lStrEnd = InStr(lStrStart + 1, mimeheader, ";", 1)
+			strContentTypeHeader = Trim(Mid(mimeheader, lStrStart, lStrEnd - lStrStart + 1))
+			'Call WriteLog("<Header>" + strContentTypeHeader, "")
+		End If
+		
+		lStrStart = InStr(1, mimeheader, "boundary", 1)
+		If(lStrStart > 0)Then
+			lStrEnd = InStr(lStrStart + 1, mimeheader, Chr(13)  + Chr(10) , 1)
+			strBoundary = Trim(Mid(mimeheader, lStrStart + Len("boundary="), (lStrEnd - lStrStart - Len("boundary=")+ 1)))
+			strBoundary = Replace(strBoundary, |"|, "")
+			'Call WriteLog("<boundary>" + strBoundary, "")
+		Else
+			'Call WriteLog("<boundary なし>", "")
+		End If
+		
+		'最初のMIME Bodyの生成
+		'Multipartではない場合は最初のMIMEEntityを取得して終わり
+		If Not(InStr(1, strContentTypeHeader, "multipart", 1) > 0)Then
+			isMultiPartMIME = False
+			If(mime.ContentType = "text")Then
+				If(mime.Encoding<>1725)Then
+					Call mime.Decodecontent()
+				End If
+				ret_mime = ret_mime + mime.Contentastext
+				GoTo END_PROC
+			End If
+		Else
+			isMultiPartMIME = True
+			'ret_mime = ret_mime +_
+			'strContentTypeHeader + "　boundary=" + strBoundary +_
+			'Chr(13)  + Chr(10) + Chr(13) + Chr(10) + Chr(13)  + Chr(10)
+		End If
+
+		'子のMIME Bodyの生成
+		'MultipartのBodyの処理
+		Set child = mime.GetNextEntity(SEARCH_BREADTH)
+		ReDim imgSource(0)
+		
+		While Not(child Is Nothing)
+	%REM
+			•ENC_BASE64 (1727) -- Content-Transfer-Encoding は「base64」
+			•ENC_EXTENSION (1731) -- Content-Transfer-Encoding はユーザー定義
+			•ENC_IDENTITY_7BIT (1728) -- Content-Transfer-Encoding は「7bit」
+			•ENC_IDENTITY_8BIT (1729) -- Content-Transfer-Encoding は「8bit」
+			•ENC_IDENTITY_BINARY (1730) -- Content-Transfer-Encoding は「binary」
+			•ENC_NONE (1725) -- Content-Transfer-Encoding ヘッダーはなし
+			•ENC_QUOTED_PRINTABLE (1726) -- Content-Transfer-Encoding は「quoted-printable」
+	%END REM			
+			
+			If(child.Encoding = 1726)Then
+				strEncoding = "quoted-printable"
+			ElseIf(child.Encoding = 1727)Then
+				strEncoding = "base64"
+			ElseIf(child.Encoding = 1728)Then
+				strEncoding = "7bit"
+			ElseIf(child.Encoding = 1729)Then
+				strEncoding = "8bit"
+			ElseIf(child.Encoding = 1730)Then
+				strEncoding = "binary"
+			End If
+			
+			'ret_mime = ret_mime + Chr(13) + Chr(10) +"--" + strBoundary + "--" + Chr(13)  + Chr(10) +_
+			'"Content-Type: " + child.ContentType + "/" + child.ContentSUBType + "; " + Chr(13)  + Chr(10) 
+			
+			If(child.Charset <> "")Then
+				'ret_mime = ret_mime + "charset=" + child.Charset + Chr(13)  + Chr(10) 
+			End If
+
+			If(strEncoding <> "")Then
+				'ret_mime = ret_mime + "Content-Transfer-Encoding: " + strEncoding + Chr(13)  + Chr(10) 
+			End If
+
+			strMIMESource = child.Headers 
+			strContentTypeBody = child.ContentType
+			strContentSubTypeBody = child.ContentSUBType
+			
+			'Set mime = child
+			If(strContentTypeBody = "text")Then
+				If(child.Encoding<>1725)Then
+					Call child.Decodecontent()
+				End If
+				ret_mime = ret_mime + Chr(13) + Chr(10) + child.Contentastext
+
+			ElseIf(strContentTypeBody = "image")Then
+				Call child.Decodecontent()
+				Call child.EncodeContent(1727)
+				ReDim Preserve imgSource(0 To iCounter)
+				imgSource(iCounter) = |<img src="data:image/| + strContentSubTypeBody + |;base64,| + child.Contentastext + |"| 
+				iCounter = iCounter + 1
+
+			ElseIf(strContentTypeBody = "application")Then
+				lStrStart = InStr(1, strMIMESource, "Content-Disposition", 1)
+				If(lStrStart > 0)Then
+					lStrEnd = InStr(lStrStart + 1, strMIMESource, Chr(13) + Chr(10), 1)
+					'strContentDisposition = Trim(Mid(strMIMESource, lStrStart, lStrEnd - lStrStart + 1))
+					'Call WriteLog("<Content-Disposition>" + strContentDisposition, "")
+					If(InStr(1, strMIMESource, "attachment", 1) >0)Then
+						'添付ファイルの場合は別途抽出しているので何もしないでよい
+					End If
+				End If
+				'ret_mime = ret_mime + strContentDisposition + Chr(13) + Chr(10)
+				
+			Else
+				Call child.Decodecontent()
+				Call child.EncodeContent(1727)
+				ret_mime = ret_mime + Chr(13) + Chr(10) + child.Contentastext 
+			End If
+			
+			isChildExported = True
+			Set child = child.GetNextEntity(SEARCH_BREADTH)
+		Wend
+		
+		If(imgSource(0) <> "")Then
+			vImgSource = ArrayUnique(imgSource)
+		End If
+		
+	Else
+		ret_mime = "（本文なし）"
+	End If
+
+	If(isChildExported = True)Then
+		'ret_mime = ret_mime + Chr(13)  + Chr(10) + "--" + strBoundary + "--"
+	End If
+
+END_PROC:
+	If(InStr(1, LCase(ret_mime), "<html><body>", 1) > 0)Then
+		ret_mime = ReplaceSubString(ret_mime , "<html><body>", "")
+	End If
+
+	If(InStr(1, LCase(ret_mime), "</body></html>", 1) > 0)Then
+		ret_mime = ReplaceSubString(ret_mime , "</body></html>", "")
+	End If
+	
+	'img タグの処理
+	Dim posChkStart As Long
+	Dim posImgStart As Long
+	Dim posImgEnd As Long
+	Dim PrePart As String
+	Dim PostPart As String
+	Dim ImgPart As String
+	Dim posCid As Long
+	Dim TmpPos As Long
+	Dim strcidSeq As String
+	Dim vMIMESrc As Variant
+	Dim iImgCount As Integer
+	Dim iImgCount2 As Integer
+	Dim x As Long
+	Dim y As Long
+	
+	vMIMESrc = Split(ret_mime, KEYWORD_IMGTAG_START)
+	y = UBound(vMIMESrc)
+	Call WriteLog("*****" & doc.Subject(0) & "*****", "")
+	x = Instr(1, ret_mime, KEYWORD_IMGTAG_START, 1)
+
+	If Not(x > 0)Then
+		'imgタグがないので以下の処理はSkipする
+		GoTo END_PROCESS
+	End If	
+
+	Dim ret As Integer
+	Dim CidNo() As String
+	posChkStart = 1
+	posImgStart = 0
+	posImgEnd = 0
+	ImgPart = ""
+	x = 0
+
+%REM
+	ret = getFirstImageTag(posChkStart, ret_mime, posImgStart, posImgEnd, ImgPart, doc)
+	Call WriteLog("RC= " & CStr(ret), "")
+	
+	If(ret = 0)Then
+		'imgタグなし
+		GoTo END_PROCESS
+		Exit Function
+	ElseIf(ret = 1)Then
+		'取得成功
+	ElseIf(ret = 9)Then
+		GoTo EH
+		Exit Function
+	End If	
+%END REM
+				
+	Do
+		ret = getFirstImageTag(posChkStart, ret_mime, posImgStart, posImgEnd, ImgPart, doc)
+		posCid = InStr(1, ImgPart, KEYWORD_CID, 1)
+		If((posImgStart > 0) And (posCid > 0))Then
+			ReDim Preserve CidNo(0 To x) 
+			PrePart = Left(ret_mime, posImgStart -1)
+			PostPart = Mid$(ret_mime, posImgEnd + 1)
+			'CidNo(x) = Mid$(ImgPart, posCid + 4, 1)
+			CidNo(x) = Val(Mid$(ImgPart, posCid + 4, 1))
+			msg = "cid= " & CidNo(x)
+			'Call WriteLog(msg, "")
+			'msg = "<<ImgPart before replacement>>" & Chr(13) & Chr(10) & ImgPart
+			'Call WriteLog(msg, "")
+
+			On Error Resume Next
+
+'			If(isArray(imgSource()) And IsNumeric(CidNo(x)))Then
+			If(IsArrayInitialized(imgSource()) And IsNumeric(CidNo(x)))Then
+				If(UBound(imgSource()) >= CidNo(x))Then
+					'imgタグの置き換え
+					ret_mime = PrePart + imgSource(CidNo(x)) + PostPart
+
+					'ソースが変わっているので、閉じタグの位置を取り直し、次のループでのチェック開始位置をセットする
+					'posImgEnd = InStr(posChkStart + posImgStart -1 , ret_mime, KEYWORD_IMGTAG_END, 1)
+					posImgEnd = posImgStart + Len(imgSource(CidNo(x)))
+					posChkStart = posImgEnd + 1
+				Else
+					'cidに対応するソースがない
+					msg = "cid:" & CStr(CidNo(x)) & "は数値ではない、もしくは imgsourceが配列ではありません"
+					Call WriteLog(msg, "")
+					posChkStart = posImgEnd + 1
+				End If
+			Else
+				'cidに対応するソースがない
+				msg = "cid:" & CStr(CidNo(x)) & "に対応するソースが見つかりません"
+				Call WriteLog(msg, "")
+				posChkStart = posImgEnd + 1
+			End If
+		Else
+			'cid無しのimgタグなので。置換はしない。次のループでのチェック開始位置をセットする
+			posChkStart = posImgEnd + 1
+		End If
+		x = x + 1
+	Loop Until y <= x
+	
+	If(IsArrayInitialized(imgSource()))Then
+		For i = 0 To UBound(imgSource())
+			Call WriteLog("imgSource(" & CStr(i) & "):" & Left(imgSource(i),50),"")
+		Next
+	End If
+
+END_PROCESS:
+	Call WriteUtf8TextFile(s, SaveFolder + "\" + RTName + ".html", ret_mime)
+	Call copydoc.remove(True)
+	s.ConvertMIME = True ' Restore conversion
+	convertRTFtoHTML = True
+	Exit Function
+	
+EH:
+	msg = "関数convertRTFtoHTMLでエラーが発生しました。" & "行： " & CStr(Erl()) &_
+	" エラー番号： " & Err() & " " & Error()
+	Call WriteLog(msg, "")
+	ret_mime = "（エラー）"
+	If Not(copydoc Is Nothing)Then
+		Call copydoc.remove(True)
+	End If
+	convertRTFtoHTML = False
+	Exit Function
+	
+End Function

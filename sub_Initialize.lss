@@ -1,0 +1,452 @@
+Sub Initialize
+	
+	Dim ws As New NotesUIWorkspace
+	Dim uidoc As NotesUIDocument
+	Dim doc As NotesDocument
+	Dim ss As New NotesSession
+	Dim cdb As NotesDatabase
+	Dim tgtview As NotesView
+	Dim attview As NotesView
+	Dim tgtdoc As NotesDocument
+	Dim msg As String
+	Dim bHasAttachment As Boolean
+	Dim KeyName As String
+	Dim ret As Integer
+	Dim iCnt As Integer
+	Dim file_cnt As Long
+	Dim info_cnt As Long
+	Dim check_cnt As Long
+	Dim error_cnt As Long
+	Dim skip_cnt As Long
+	Dim fditem As NotesItem
+	Dim i As Long
+	Dim rUNID As String
+	Dim sSubject As String
+	Dim LISTFILEPATH As String
+	Dim FILENUM2 As Integer
+	Dim AttPath() As String
+	Dim hasFile As Boolean
+	Dim profileDoc  As NotesDocument
+	Dim cns As String
+	Dim cn() As String
+	Dim nvc As NotesViewColumn
+	Dim vc As NotesViewEntryCollection
+	Dim ve As NotesViewEntry
+	'Dim vn As NotesViewNavigator
+	Dim tmpOSType As String
+	Dim tmpmsg As String
+	Dim tmpCValue As Variant
+	Dim vc_cnt As Long
+	Dim tmpHTMLString As String
+	
+	On Error GoTo EH
+	iCnt = 0
+	check_cnt = 0
+	info_cnt = 0
+	skip_cnt = 0
+	error_cnt = 0
+	file_cnt = 0
+	hasFile = False
+	STR_CRLF = Chr(13) & Chr(10)
+	
+	Dim cfg As AppConfig
+	
+	canAddLogs = True
+	tmpOSType = ss.Platform
+	'MsgBox tmpOSType
+	If(InStr(1, LCase(tmpOSType),"win", 1)>0)Then
+		OSType = "w"
+		dir_separator = DIR_SEP_WIN
+	elseIf(InStr(1, LCase(tmpOSType),"mac", 1)>0)Then
+		OSType = "m"
+		dir_separator = DIR_SEP_MAC
+	End If
+	
+	Set uidoc = ws.currentdocument
+	Set profileDoc = uidoc.document
+
+	Set cfg = New AppConfig
+	Call LoadAppConfig(ss, profileDoc)
+	
+	ret = MsgBox("対象DBの書き出しを行います。よろしいですか？", 1+32, "実行確認")
+	If(ret <> 1)Then Exit Sub
+	
+	msg= "**********出力処理を開始します..."
+	Call WriteLog(msg, "S")
+	
+	Set cdb = ss.Currentdatabase
+	'最終的には不要
+	If(getSettingDoc(cdb,profileDoc,msg)=False)Then
+		If(msg="")Then
+			msg="初期設定の読み込み処理でエラーが発生しました。"
+		End If
+		GoTo EH
+	End If
+
+	'Set viewForReRun = cdb.Getview("ForReRun")
+	'viewForReRun.Autoupdate = False
+	
+	msg= "処理対象DB：" & sTgtDBPath
+	Call WriteLog(msg, "")
+
+	repid = tgtdb.Replicaid 
+	
+	ListFilePath = LocalFolder & dir_separator & "index.html"
+	
+	Dim listRows As String
+	listRows = ""
+	
+	Set tgtview = tgtdb.Getview(sTgtView)
+	If(tgtview Is Nothing)Then
+		msg="必要なビューが存在しません。処理を終了します。"
+		GoTo EH
+	End If
+	
+	Dim x As Integer
+	Dim vName() As String
+	Dim isHidden() As Boolean
+	Dim isCategory() As Boolean
+	Dim isSpecialCol() As Boolean
+
+	Set vc = tgtview.Allentries
+	vc_cnt = vc.Count
+	'Set vn = tgtview.CreateViewNav()
+	
+	x= 0
+	Dim upper As Integer
+	upper = UBound(tgtview.Columns)
+	msg = "view column's upper is " & upper
+	Call WriteLog(msg, "")
+	
+	Set doc = tgtView.GetFirstDocument()
+	Do Until doc Is Nothing
+		Call ExportOneDocument(ss, tgtdb, profileDoc, cfg, doc, listRows)
+		Set doc = tgtView.GetNextDocument(doc)
+	Loop
+
+	MsgBox "OK"
+	Exit Sub
+
+	Call ExportListPage(ss, cfg, listRows)
+
+	
+%REM
+		'列情報を取得
+	For x = 0 To upper
+		Set nvc = tgtview.Columns(x)
+
+		ReDim Preserve vName(0 To x)
+		ReDim Preserve isHidden(0 To x)
+		ReDim Preserve isCategory(0 To x)
+		ReDim Preserve isIcon(0 To x)
+		ReDim Preserve isResponse(0 To x)
+		
+		vName(x) = nvc.Title
+		IsHidden(x) = nvc.Ishidden
+		isCategory(x) = nvc.Iscategory
+		isIcon(x) = nvc.isIcon
+		isResponse(x) = nvc.isResponse
+		
+		msg = "TypeName=" & TypeName(vName(x))
+		Call WriteLog(msg, "")
+
+		msg = "＜" & x & "列目＞" & Chr(13) & Chr(10) &_
+		"ビュー名：" & vName(x) &_
+		", Hidden" & isHidden(x) &_
+		", Category：" & isCategory(x) &_
+		", Icon" & isIcon(x) &_
+		", Response" & isResponse(x)
+		Call WriteLog(msg, "")
+	Next
+	
+	'ビューエントリの処理
+	Set ve = vc.Getfirstentry()
+	
+	msg = "view entry's upper is " & UBound(ve.Columnvalues)
+	Call WriteLog(msg, "")
+
+	fileNum2% = FreeFile()
+	Open ListFilePath For Output Access Write As fileNum2% Charset="UTF-8"
+	Print #fileNum2%, |<HTML><HEAD>|
+	Print #fileNum2%, |<meta http-equiv="Content-Type" content="text/html; charset=utf-8">|
+	Print #fileNum2%, |<TITLE>| & tgtdb.Title & |</TITLE>|
+	Print #fileNum2%, |<link rel="stylesheet" href="css/App.css"></HEAD>|
+	Print #fileNum2%, |<BODY>|
+	Print #fileNum2%, |<table class="tabletype01">|
+	Print #fileNum2%, |<thead><tr>|
+
+	Print #fileNum2%, |<th width="5%">File</th>|	'添付アイコン列
+	Print #fileNum2%, |<th scope="col"></th>|		'詳細リンク列
+	
+	For x = 0 To upper
+		If Not(isHidden(x))Then
+			If Not(isIcon(x))Then
+				Print #fileNum2%, |<th scope="col">| + vName(x) + |</th>|
+			End If
+		End If 
+	Next
+	
+	Print #fileNum2%, |</tr></thead>|
+	Print #fileNum2%, |<tbody><tr>|
+	
+	'MsgBox "Done"
+	'GoTo END_PROC
+	'Exit Sub
+	
+	Dim isErrRecord As Boolean
+	
+	While Not(ve Is Nothing)
+		
+		isErrRecord = False
+		'On Error GoTo ERRINLOOP
+		check_cnt = check_cnt + 1
+		Print check_cnt & " / " & CStr(vc_cnt) & " 件目の処理中...."
+		
+		If(ve.isConflict Or Not(ve.Isvalid))Then
+			skip_cnt = skip_cnt + 1
+		Else
+			If(ve.isDocument)Then
+				'文書エントリの場合はカテゴリ列以外の一覧出力、個別表示HTML、ファイルリンクなどを出力する
+				'親文書なのか返答なのかのチェックは必要
+				Set tgtdoc = ve.Document
+				rUNID = tgtdoc.Universalid
+				hasFile = False
+				
+				'添付ファイルのチェックと書き出し
+				If(tgtdoc.Hasitem("$FILE") = True)Then
+					ret = exportAttchmentFile(tgtdoc, rUNID, iCnt, AttPath())
+					If(ret = False)Then
+						msg = "ファイル書き出しに失敗しました。"
+						Call WriteLog(msg, "")
+						GoTo EH
+					Else
+						file_cnt = file_cnt + iCnt
+						hasFile = True
+					End If
+				Else
+					ReDim AttPath(0)
+					hasFile = False
+				End If
+
+				'詳細表示HTML出力
+				ret = exportDetailedDoc(tgtdoc, rUNID, AttPath(), hasFile)
+				If(ret = False)Then
+					isErrRecord = True
+					'error_cnt = error_cnt + 1
+				Else
+					'info_cnt = info_cnt + 1
+				End If
+
+				'アイコン列（添付あり）の書き出し
+				If(hasFile = True)Then
+					Print #fileNum2%, |<td width="5%"><img src="img/clip.png" hight="30px" width="30px"></td>|
+				Else
+					Print #fileNum2%, |<td width="5%"></td>|
+				End If
+				
+				'詳細リンク列の書き出し
+				Print #fileNum2%, |<td width="5%"><a href="./note/| + rUNID + |.html" target="_blank">詳細</a></td>| 
+
+				'3列目以降の出力
+				'親子の判定
+				Dim y As integer
+				If Not(tgtdoc.hasItem("$REF"))Then
+					'親
+					upper = UBound(ve.ColumnValues())
+					
+					For x = 0 To upper
+						Call WriteLog("x=" & x, "")
+						If(IsArray(ve.ColumnValues(x)))Then
+							For y = 0 To UBound(ve.ColumnValues(x))
+								Call WriteLog("y=" & y, "")
+								Call WriteLog("値=" & ve.ColumnValues(x, y), "")								
+							Next
+						Else
+							Call WriteLog("値=" & ve.ColumnValues(x), "")							
+						End If
+						
+						If(isHidden(x))Then
+							Call WriteLog("Hidden: True","")
+							GoTo NEXT_STEP							
+						End If
+						If(isIcon(x))Then
+							Call WriteLog("Hidden: False","")
+							GoTo NEXT_STEP							
+						End If
+						
+						If(isCategory(x))Then
+							Call WriteLog("Category: True","")
+							GoTo NEXT_STEP							
+						Else
+							Call WriteLog("Category: False","")
+						End If
+
+						On Error GoTo LOOP_ERR
+						If(isResponse(x))Then
+							Print #fileNum2%, |<td width="20%"></td>|								
+							Call WriteLog("返答文書である","")
+							Call WriteLog("Response: True","")
+						Else
+							Call WriteLog("Response: False","")
+							tmpCvalue = ve.ColumnValues(x)
+							If(IsArray(tmpCvalue))Then
+								Print #fileNum2%, |<td width="20%">| + tmpCvalue(0) + |</td>|
+							Else
+								tmpHTMLString = |<td width="20%">| + CStr(ve.ColumnValues(x)) + |</td>|
+								Print #fileNum2%, tmpHTMLString
+								Call WriteLog(tmpHTMLString, "")
+							End If
+						End If
+						On Error GoTo EH
+
+						Print #fileNum2%, |<td width="20%"></td>|
+NEXT_STEP:
+					Next
+				Else
+					'子
+					upper = UBound(ve.ColumnValues())
+					For x = 0 To upper
+						If Not(isHidden(x))Then
+							If Not(isCategory(x))Then
+								On Error GoTo LOOP_ERR
+								If(isResponse(x))Then
+									Print #fileNum2%, |<td width="20%">| + ve.ColumnValues(x) + |</td>|
+								Else
+									Print #fileNum2%, |<td width="20%"></td>|
+								End If
+								On Error GoTo EH
+							Else
+								Print #fileNum2%, |<td width="20%"></td>|
+							End If
+						Else
+							'isHidden = Trueの場合は何も出力しない
+						End If
+					Next
+				End If
+				
+
+			ElseIf(ve.Istotal)Then
+				'アイコン列（添付あり）と詳細リンク列の書き出し
+				Print #fileNum2%, |<td width="5%"></td>|
+				Print #fileNum2%, |<td width="5%"></td>|
+				
+				'一覧HTMLの行出力
+				For x = 0 To upper
+					If Not(isHidden(x))Then
+						On Error GoTo LOOP_ERR 
+						If(ve.ColumnValues(x) <> "")Then
+							Print #fileNum2%, |<td>| + ve.ColumnValues(x) + |</td>|
+						End If
+					On Error GoTo EH
+					End If
+				Next
+			ElseIf(ve.iscategory)Then
+				'アイコン列（添付あり）と詳細リンク列の書き出し
+				Print #fileNum2%, |<td width="5%"></td>|
+				Print #fileNum2%, |<td width="5%"></td>|
+				
+				'一覧HTMLの行出力
+				For x = 0 To upper
+					If Not(isHidden(x))Then
+						On Error GoTo LOOP_ERR 
+						If(isCategory(x))Then
+							Print #fileNum2%, |<td>| + ve.ColumnValues(x) + |</td>|
+						Else
+							Print #fileNum2%, |<td></td>|
+						End If
+						On Error GoTo EH
+					End If
+				Next
+			End If
+		End If
+		
+NEXT_DOC:
+		If(isErrRecord = False)Then
+			info_cnt = info_cnt + 1
+		Else
+			error_cnt = error_cnt + 1
+		End If
+		Print #fileNum2%, |</tr>|
+		If(cnt_limit > 0)Then
+			If(check_cnt >= cnt_limit)Then GoTo END_PROC			
+		End If
+		Set ve = vc.Getnextentry(ve)
+	Wend
+
+%END REM
+	'On Error GoTo EH
+	
+END_PROC:
+
+	Print #fileNum2%, |</tbody></table>|
+	Print #fileNum2%, |</BODY></HTML>|
+	Close #fileNum2%
+	
+	'件数の書き込み
+	Call WriteCountLog(check_cnt, "check_cnt")
+	Call WriteCountLog(file_cnt, "file_cnt")
+	Call WriteCountLog(info_cnt, "info_cnt")
+	Call WriteCountLog(skip_cnt, "skip_cnt")
+	Call WriteCountLog(error_cnt, "error_cnt")
+	
+	msg = "**********ファイルの出力処理を終了します..."
+	Call WriteLog(msg, "E")
+	If(error_cnt > 0)Then
+		Call WriteLog("処理終了（エラーあり）", "Status")
+		MsgBox "処理終了（エラーあり）"
+	Else
+		Call WriteLog("正常終了", "Status")
+		MsgBox "処理終了（正常終了）"	
+	End If
+	'viewForReRun.Autoupdate = True
+
+	Exit Sub
+
+EH:
+	If(msg = "")Then
+		msg = "処理(Initialize)中にエラーが発生しました。" & "行： " & CStr(Erl()) &_
+		" エラー番号： " & Err() & " " & Error() 
+	End If
+
+%REM
+	Print "x= " & x
+	Print "vName(x)=" & vName(x)
+	Print "TypeName=" & TypeName(vName(x))
+	Print "rUNID= " & rUNID
+%END REM
+
+	If(tgtdoc Is Nothing)Then
+		Call WriteLog(msg, "E")
+		Call WriteLog("エラー終了", "Status")
+
+		'件数の書き込み
+		Call WriteCountLog(check_cnt, "check_cnt")
+		Call WriteCountLog(skip_cnt, "skip_cnt")
+		Call WriteCountLog(file_cnt, "file_cnt")
+		Call WriteCountLog(info_cnt, "info_cnt")
+		Call WriteCountLog(error_cnt, "error_cnt")
+		'viewForReRun.Autoupdate = True
+		MsgBox "処理終了（エラー）"
+		Exit Sub
+	Else
+		Call WriteLog(msg, "")
+		'GoTo NEXT_DOC
+		Exit Sub
+	End If
+	Exit Sub
+	
+LOOP_ERR:
+	If(msg = "")Then
+		msg = "列の出力処理でエラーが発生しました。" & "行： " & CStr(Erl()) &_
+		" エラー番号： " & Err() & " " & Error() 
+		msg = msg & "x= " & x & Chr(13) & Chr(10)
+		msg = msg & "vName(x)=" & vName(x) & Chr(13) & Chr(10)
+		msg = msg & "TypeName=" & TypeName(vName(x)) & Chr(13) & Chr(10)
+		msg = msg & "rUNID= " & rUNID & Chr(13) & Chr(10)
+	End If
+	Call WriteLog(msg, "")
+	'isErrRecord = True
+	Resume Next
+	Exit Sub
+
+End Sub

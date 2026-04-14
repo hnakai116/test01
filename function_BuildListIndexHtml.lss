@@ -1,0 +1,23 @@
+Function BuildListIndexHtml(pageTitle As String, listDataJson As String) As String
+    Dim s As String
+
+    s = ""
+    s = s & "<!DOCTYPE html>" & STR_CRLF
+    s = s & "<html lang=""ja"">" & STR_CRLF
+    s = s & "<head>" & STR_CRLF
+    s = s & "  <meta charset=""UTF-8"">" & STR_CRLF
+    s = s & "  <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">" & STR_CRLF
+    s = s & "  <title>" & HtmlEncode(pageTitle) & "</title>" & STR_CRLF
+    s = s & "  <link rel=""stylesheet"" href=""../common/style.css"">" & STR_CRLF
+    s = s & "</head>" & STR_CRLF
+    s = s & "<body>" & STR_CRLF
+    s = s & "  <div id=""app""></div>" & STR_CRLF
+    s = s & "  <script id=""list-data"" type=""application/json"">" & STR_CRLF
+    s = s & EscapeForScriptTag(listDataJson) & STR_CRLF
+    s = s & "  </script>" & STR_CRLF
+    s = s & "  <script src=""../common/list.js""></script>" & STR_CRLF
+    s = s & "</body>" & STR_CRLF
+    s = s & "</html>" & STR_CRLF
+
+    BuildListIndexHtml = s
+End Function

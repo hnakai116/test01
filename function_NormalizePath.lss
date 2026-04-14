@@ -1,0 +1,10 @@
+Function NormalizePath(path As String) As String
+    Dim s As String
+    s = Trim$(path)
+
+    Do While Right$(s, 1) = "\" Or Right$(s, 1) = "/"
+        s = Left$(s, Len(s) - 1)
+    Loop
+
+    NormalizePath = s
+End Function

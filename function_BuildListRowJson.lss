@@ -1,0 +1,12 @@
+Function BuildListRowJson(doc As NotesDocument, patientFolder As String, categoryFolder As String, unid As String, listColumnsJson As String) As String
+    Dim valuesJson As String
+    valuesJson = BuildListRowValuesJson(doc, listColumnsJson)
+
+    Dim s As String
+    s = "{"
+    s = s & """link"":" & JsonQuote("../" & patientFolder & "/" & categoryFolder & "/" & unid & "/index.html") & ","
+    s = s & """values"":" & valuesJson
+    s = s & "}"
+
+    BuildListRowJson = s
+End Function

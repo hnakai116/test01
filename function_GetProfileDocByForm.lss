@@ -1,0 +1,16 @@
+Function GetProfileDocByForm(db As NotesDatabase, formName As String) As NotesDocument
+    Dim vw As NotesView
+    Dim doc As NotesDocument
+
+    Set vw = db.GetView("($All)")
+    If vw Is Nothing Then Exit Function
+
+    Set doc = vw.GetFirstDocument()
+    Do Until doc Is Nothing
+        If UCase$(Trim$(GetDocText(doc, "Form"))) = UCase$(formName) Then
+            Set GetProfileDocByForm = doc
+            Exit Function
+        End If
+        Set doc = vw.GetNextDocument(doc)
+    Loop
+End Function

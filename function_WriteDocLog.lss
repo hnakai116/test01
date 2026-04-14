@@ -1,0 +1,23 @@
+Function WriteDocLog
+	Description: Comments for Function
+%END REM
+Private Function WriteDocLog(doc As NotesDocument, logmsg As String) As Boolean
+	
+	On Error GoTo EH
+	
+	Dim msg As String
+	Call doc.Replaceitemvalue("ExecLog", logmsg)
+	Call doc.Save(True, False, False)
+	
+	WriteDocLog = True
+	Exit Function
+	
+EH:
+	WriteDocLog = False
+	msg = "WriteDocLog関数内でエラーが発生しました。 行： " &_
+	CStr(Erl()) &	" エラー番号： " & Err() & " " & Error()
+	Call WriteLog(msg, "")
+	
+	Exit Function
+	
+End Function

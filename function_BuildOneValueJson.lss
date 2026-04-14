@@ -1,0 +1,8 @@
+Function BuildOneValueJson(doc As NotesDocument, fieldName As String) As String
+    If Not doc.HasItem(fieldName) Then
+        BuildOneValueJson = JsonQuote("")
+        Exit Function
+    End If
+
+    BuildOneValueJson = BuildItemJson(doc.GetFirstItem(fieldName))
+End Function

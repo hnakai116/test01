@@ -1,0 +1,14 @@
+Function SanitizeFileName(s As String) As String
+    Dim t As String
+    t = s
+    t = Replace(t, "\", "_")
+    t = Replace(t, "/", "_")
+    t = Replace(t, ":", "_")
+    t = Replace(t, "*", "_")
+    t = Replace(t, "?", "_")
+    t = Replace(t, """", "_")
+    t = Replace(t, "<", "_")
+    t = Replace(t, ">", "_")
+    t = Replace(t, "|", "_")
+    SanitizeFileName = Trim$(t)
+End Function

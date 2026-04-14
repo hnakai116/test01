@@ -1,0 +1,15 @@
+Function BuildAllItemsViewConfig(cfg As AppConfig) As String
+    Dim s As String
+
+    s = "{"
+    s = s & """mode"":""all_items"","
+    s = s & """showEmpty"":true,"
+    s = s & """richtextMode"":" & JsonQuote(cfg.DefaultRichTextMode) & ","
+    s = s & """tableWidth"":" & JsonQuote(cfg.DispItemsTableWidth) & ","
+    s = s & """labelWidth"":" & JsonQuote(cfg.DispItemsLabelWidth) & ","
+    s = s & """valueWidth"":" & JsonQuote(cfg.DispItemsValueWidth) & ","
+    s = s & """fields"":[]"
+    s = s & "}"
+
+    BuildAllItemsViewConfig = s
+End Function

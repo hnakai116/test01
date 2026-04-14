@@ -1,0 +1,72 @@
+Class AppConfig
+
+    Public FileStoredFolder As String
+
+    Public ListTitle As String
+    Public ListTableWidth As String
+    Public ListColumnsJson As String
+
+    Public DefaultRichTextMode As String
+    Public DispItemsTableWidth As String
+    Public DispItemsLabelWidth As String
+    Public DispItemsValueWidth As String
+
+    Public DefaultFieldsDefJson As String
+    Public FormFieldsDefJson List As String
+
+    Public Label_Body As String
+    Public FN_Body As String
+    Public cnt_limit As Long
+
+    Public TgtServer As String
+    Public TgtDBPath As String
+    Public TgtView As String
+
+    Sub New()
+        Me.ListTitle = "一覧"
+        Me.ListTableWidth = "100%"
+        Me.DefaultRichTextMode = "link"
+        Me.DispItemsTableWidth = "100%"
+        Me.DispItemsLabelWidth = "220px"
+        Me.DispItemsValueWidth = "auto"
+        Me.cnt_limit = 0
+    End Sub
+
+    Public Function GetFieldsDefJson(formName As String) As String
+        Dim key As String
+
+        key = Trim$(formName)
+
+        If key <> "" Then
+            If IsElement(Me.FormFieldsDefJson(key)) Then
+                GetFieldsDefJson = Me.FormFieldsDefJson(key)
+                Exit Function
+            End If
+        End If
+
+        GetFieldsDefJson = Me.DefaultFieldsDefJson
+    End Function
+
+    Public Sub AddFormFieldsDefJson(fileName As String, jsonText As String)
+        Dim key As String
+        Dim wkName As String
+
+        wkName = Trim$(fileName)
+        If wkName = "" Then Exit Sub
+
+        If LCase$(wkName) = "default.json" Then
+            Me.DefaultFieldsDefJson = jsonText
+            Exit Sub
+        End If
+
+        key = wkName
+        If LCase$(Right$(key, 5)) = ".json" Then
+            key = Left$(key, Len(key) - 5)
+        End If
+
+        If key <> "" Then
+            Me.FormFieldsDefJson(key) = jsonText
+        End If
+    End Sub
+
+End Class

@@ -1,0 +1,7 @@
+Sub WriteUtf8TextFile(ss As NotesSession, filePath As String, content As String)
+    Dim stream As NotesStream
+    Set stream = ss.CreateStream
+    Call stream.Open(filePath, "UTF-8")
+    Call stream.WriteText(content)
+    Call stream.Close
+End Sub

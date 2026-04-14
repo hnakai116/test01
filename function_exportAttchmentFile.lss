@@ -1,0 +1,57 @@
+Function exportAttchmentFile
+	Description: Comments for Function
+%END REM
+Private Function exportAttchmentFile(doc As NotesDocument, SaveFolder As String, UNID As String, iCnt As Integer, AttPath() As String) As Boolean
+	
+	On Error GoTo EH
+	
+	exportAttchmentFile = False
+	Dim msg	As String
+	Dim rtitem As NotesRichTextItem
+	Dim AttachmentName As String
+	Dim i As Integer
+	Dim j As Integer
+	
+	'添付ファイルの処理
+	i = 0
+	j = 0
+	iCnt = 0
+	ReDim AttPath(0 To i)
+	
+	ChDir SaveFolder + dir_separator + "attachment" + dir_separator
+	On Error 75 Resume next
+	MkDir UNID
+	On Error GoTo EH
+	
+	If(doc.HasEmbedded)Then
+		ForAll item In doc.Items
+			If(item.type=1)Then
+				Set rtitem=item
+				If Not(IsEmpty(rtitem.Embeddedobjects))Then
+					ForAll o In rtitem.Embeddedobjects
+						ExportFilePath2 = SaveFolder + dir_separator + "attachment" + dir_separator + UNID + dir_separator + o.Source
+						
+						Call o.ExtractFile(ExportFilePath2)
+						iCnt = iCnt + 1
+						If(AttPath(0) = "")Then
+							AttPath(i) = ExportFilePath2
+						Else
+							i = i + 1
+							ReDim Preserve AttPath(0 To i)							
+						End If
+					End ForAll
+				End If
+			End If
+		End ForAll
+	End If
+
+	exportAttchmentFile = True
+	Exit Function
+	
+EH:
+	msg = "ファイルの出力処理(exportAttchmentFile)でエラーが発生しました。" & "行： " & CStr(Erl()) &_
+	" エラー番号： " & Err() & " " & Error()
+	Call WriteLog(msg, "")
+	Exit Function
+	
+End Function

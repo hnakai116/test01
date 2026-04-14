@@ -1,0 +1,33 @@
+Function ParseFieldNamesFromListColumns(listColumnsJson As String) As Variant
+    ' 簡易実装:
+    ' "field":"XXXX" を順に抜く
+    Dim arr() As String
+    ReDim arr(0 To -1)
+
+    Dim src As String
+    Dim p As Long, p2 As Long, count As Integer
+    src = listColumnsJson
+    count = -1
+    p = 1
+
+    Do
+        p = InStr(p, src, """field""", 5)
+        If p = 0 Then Exit Do
+
+        p = InStr(p, src, ":", 0)
+        If p = 0 Then Exit Do
+
+        p = InStr(p, src, """", 0)
+        If p = 0 Then Exit Do
+        p2 = InStr(p + 1, src, """", 0)
+        If p2 = 0 Then Exit Do
+
+        count = count + 1
+        ReDim Preserve arr(0 To count)
+        arr(count) = Mid$(src, p + 1, p2 - p - 1)
+
+        p = p2 + 1
+    Loop
+
+    ParseFieldNamesFromListColumns = arr
+End Function

@@ -1,0 +1,5 @@
+Sub EnsureFolderExists(folderPath As String)
+    If Dir$(folderPath, 16) = "" Then
+        MkDir folderPath
+    End If
+End Sub

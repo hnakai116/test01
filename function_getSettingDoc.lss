@@ -1,0 +1,103 @@
+Function getSettingDoc
+	Description: Comments for Function
+%END REM
+Private Function getSettingDoc(cdb As NotesDatabase,profileDoc  As NotesDocument, msg As String) As Boolean
+	
+	On Error GoTo EH
+	
+	getSettingDoc=False
+	Dim ss As New NotesSession
+	Dim i As Integer
+	Dim upper As Integer
+	Dim profile As NotesDocument
+	Dim dbtitle As String
+	Dim tgtdir As String
+	
+	sTgtServer = profileDoc .Getitemvalue("TgtServer")(0)
+	sTgtDBPath = profileDoc .Getitemvalue("TgtDBPath")(0)
+	sTgtView = profileDoc .Getitemvalue("TgtView")(0)
+	LocalFolder = profileDoc .Getitemvalue("FileStoredFolder")(0)
+	If(IsNumeric(profileDoc .Getitemvalue("cnt_limit")(0)) = True)Then
+		cnt_limit = CLng(profileDoc .Getitemvalue("cnt_limit")(0))
+	Else
+		cnt_limit = 0
+	End If
+	If(sTgtDBPath="" Or LocalFolder="")Then
+		msg="初期設定に不足があります。設定を確認してください。"
+		GoTo EH
+	End If
+	
+	FN1 = profileDoc .Getitemvalue("FN1")(0)
+	Label1 = profileDoc .Getitemvalue("Label1")(0)
+	DispList1 = profileDoc .Getitemvalue("DispList1")(0)
+	ColNum1 = profileDoc .Getitemvalue("ColNum1")(0)
+	FN2 = profileDoc .Getitemvalue("FN2")(0)
+	Label2 = profileDoc .Getitemvalue("Label2")(0)
+	DispList2 = profileDoc .Getitemvalue("DispList2")(0)
+	ColNum2 = profileDoc .Getitemvalue("ColNum2")(0)
+	FN3 = profileDoc .Getitemvalue("FN3")(0)
+	Label3 = profileDoc .Getitemvalue("Label3")(0)
+	DispList3 = profileDoc .Getitemvalue("DispList3")(0)
+	ColNum3 = profileDoc .Getitemvalue("ColNum3")(0)
+	FN4 = profileDoc .Getitemvalue("FN4")(0)
+	Label4 = profileDoc .Getitemvalue("Label4")(0)
+	DispList4 = profileDoc .Getitemvalue("DispList4")(0)
+	ColNum4 = profileDoc .Getitemvalue("ColNum4")(0)
+	FN5 = profileDoc .Getitemvalue("FN5")(0)
+	Label5 = profileDoc .Getitemvalue("Label5")(0)
+	DispList5 = profileDoc .Getitemvalue("DispList5")(0)
+	ColNum5 = profileDoc .Getitemvalue("ColNum5")(0)
+	LabelBody = profileDoc .Getitemvalue("LabelBody")(0)
+	FN_Body = profileDoc .Getitemvalue("FN_Body")(0)
+	
+	Set tgtdb = ss.Getdatabase(sTgtServer,sTgtDBPath,True)
+	If(tgtdb.Isopen=False)Then
+		msg="対象DBが見つからないか開けません。処理を終了します。"
+		GoTo EH
+	End If
+	
+	dbtitle = tgtdb.Title
+	dbtitle = Replace(dbtitle, " ", "_")
+	ChDir LocalFolder
+	On Error 75 Resume Next
+	tgtdir = dbtitle
+	MkDir dbtitle
+	On Error GoTo EH
+	ChDir dbtitle
+	On Error 75 Resume Next
+	MkDir "img"
+	MkDir "files"
+	MkDir "note"
+	MkDir "css"
+	On Error GoTo EH
+
+	LocalFolder = LocalFolder + dir_separator + dbtitle
+	Set profile = cdb.Getprofiledocument("CSSSetting")
+	Dim rtitem As NotesRichTextItem
+	
+	Set rtitem = profile.Getfirstitem("CSSData")
+	If Not(IsEmpty(rtitem.Embeddedobjects))Then
+		ForAll o In rtitem.Embeddedobjects
+			Call o.ExtractFile(LocalFolder + dir_separator + "css" + dir_separator + o.Source)
+		End ForAll
+	End If
+	
+	Set rtitem = profile.Getfirstitem("imgData")
+	If Not(IsEmpty(rtitem.Embeddedobjects))Then
+		ForAll o In rtitem.Embeddedobjects
+			Call o.ExtractFile(LocalFolder + dir_separator + "img" + dir_separator + o.Source)
+		End ForAll
+	End If
+	
+	getSettingDoc=True
+	Exit Function
+	
+EH:
+	If(msg = "")Then
+		msg = "初期設定処理(getSettingDoc)でエラーが発生しました。" & "行： " & CStr(Erl()) &_
+		" エラー番号： " & Err() & " " & Error() 
+	End If
+	getSettingDoc=False
+	Exit Function
+	
+End Function

@@ -1,0 +1,9 @@
+Function HtmlEncode(s As String) As String
+    Dim t As String
+    t = s
+    t = Replace(t, "&", "&amp;")
+    t = Replace(t, "<", "&lt;")
+    t = Replace(t, ">", "&gt;")
+    t = Replace(t, """", "&quot;")
+    HtmlEncode = t
+End Function

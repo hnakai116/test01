@@ -1,0 +1,14 @@
+Function ResolveFinalViewConfig(ss As NotesSession, profileDoc As NotesDocument, cfg As AppConfig, formName As String) As String
+	Dim formJson As String
+	Dim finalJson As String
+
+	formJson = cfg.GetFieldsDefJson(formName)
+
+	If Trim$(formJson) <> "" Then
+		finalJson = ApplyDefaultLayoutToViewConfig(formJson, cfg)
+	Else
+		finalJson = BuildAllItemsViewConfig(cfg)
+	End If
+
+	ResolveFinalViewConfig = finalJson
+End Function

@@ -1,0 +1,18 @@
+Function WriteCountLog
+	Description: Comments for Function
+%END REM
+Private Function WriteCountLog(cnt As Long, fname As String) As Boolean
+	
+	If(logdoc Is Nothing)Then
+		Dim ss As New NotesSession
+		Dim db As NotesDatabase
+		Set db = ss.Currentdatabase
+		Set logdoc = db.Createdocument()
+		Call logdoc.Replaceitemvalue("Form", "ExecLog")
+		Call logdoc.Replaceitemvalue("ExecType", "1")	'Index作成
+	End If
+	
+	Call logdoc.Replaceitemvalue(fname, CStr(cnt))
+	Call logdoc.Save(True, False, False)
+	
+End Function

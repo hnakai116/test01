@@ -1,0 +1,6 @@
+Function BuildPageTitle(doc As NotesDocument) As String
+    Dim s As String
+    s = GetDocText(doc, "NK_PatientName")
+    If s = "" Then s = doc.UniversalID
+    BuildPageTitle = s
+End Function

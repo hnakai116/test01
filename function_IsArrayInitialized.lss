@@ -1,0 +1,11 @@
+Function IsArrayInitialized(v As Variant) As Boolean
+    On Error GoTo NotInit
+    Dim lb As Long
+    lb = LBound(v)     ' 初期化されていないとエラーが出る
+    IsArrayInitialized = True
+    Exit Function
+    
+NotInit:
+    IsArrayInitialized = False
+    
+End Function

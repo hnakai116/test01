@@ -1,0 +1,51 @@
+Function BuildItemJson(item As NotesItem) As String
+    On Error Resume Next
+
+%REM
+	TEXT			1280
+	NUMBERS			1024
+	DATETIMES		768
+	RICHTEXT		1
+	AUTHORS			4
+	READERS			8
+	NAMES			?
+	MIME_PART		25	
+	EMBEDDEDOBJECT	1254		
+%END REM
+
+    Select Case item.Type
+    Case Text, NAMES, AUTHORS, READERS
+        If item.Values(0) = "" And UBound(item.Values) = 0 Then
+            BuildItemJson = JsonQuote("")
+        ElseIf UBound(item.Values) > 0 Then
+            BuildItemJson = BuildArrayJson(item.Values)
+        Else
+            BuildItemJson = JsonQuote(CStr(item.Values(0)))
+        End If
+
+    Case NUMBERS
+        If UBound(item.Values) > 0 Then
+            BuildItemJson = BuildArrayJson(item.Values)
+        Else
+            BuildItemJson = CStr(item.Values(0))
+        End If
+
+    Case DATETIMES
+        If UBound(item.Values) > 0 Then
+            BuildItemJson = BuildArrayJson(item.Values)
+        Else
+            BuildItemJson = "{""typeCode"":""1024"",""value"":" & JsonQuote(CStr(item.Values(0))) & "}"
+        End If
+
+    Case RICHTEXT
+        ' 既存のrichtext出力処理に合わせてパス生成する前提
+        BuildItemJson = "{""type"":""richtext"",""htmlPath"":" & JsonQuote("richtext/" & "" & item.Name & ".html") & ",""attachments"":[]}"
+
+    Case Else
+        If UBound(item.Values) > 0 Then
+            BuildItemJson = BuildArrayJson(item.Values)
+        Else
+            BuildItemJson = JsonQuote(CStr(item.Text))
+        End If
+    End Select
+End Function
